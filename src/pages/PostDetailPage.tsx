@@ -102,6 +102,15 @@ export default function PostDetailPage() {
   const [text, setText] = useState('');
 
   const post = useQuery({ queryKey: ['post', id], queryFn: () => postAPI.get(id) });
+  const [editing, setEditing] = useState<{id:string; text:string} | null>(null);
+  const [commentBusy, setCommentBusy] = useState(false);
+  const changeComment = async (action: () => Promise<void>) => {
+    if (commentBusy) return;
+    setCommentBusy(true);
+    try { await action(); setEditing(null); await qc.invalidateQueries({queryKey:['comments',id]}); }
+    catch (e) { toast.error(errorMessage(e)); }
+    finally { setCommentBusy(false); }
+  };
   const comments = useQuery({ queryKey: ['comments', id], queryFn: () => commentAPI.list(id) });
 
   const run = async (fn: () => Promise<unknown>, successMessage?: string) => {
@@ -192,7 +201,15 @@ export default function PostDetailPage() {
         {(comments.data ?? []).map((c) => (
           <CommentRow key={c.id}>
             <strong>{c.nickname}</strong>
-            <span className="text">{c.content}</span>
+            {editing?.id === c.id ? <span className="text">
+              <textarea aria-label="댓글 수정" maxLength={300} value={editing.text} onChange={e=>setEditing({id:c.id,text:e.target.value})} />
+              <button disabled={commentBusy || !editing.text.trim()} onClick={()=>void changeComment(()=>commentAPI.edit(c.id,editing.text))}>저장</button>
+              <button disabled={commentBusy} onClick={()=>setEditing(null)}>취소</button>
+            </span> : <span className="text">{c.content}</span>}
+            {c.authorId === me.id && editing?.id !== c.id && <>
+              <button disabled={commentBusy} onClick={()=>setEditing({id:c.id,text:c.content})}>수정</button>
+              <button disabled={commentBusy} onClick={()=>{if(window.confirm('이 댓글을 삭제할까요?')) void changeComment(()=>commentAPI.remove(c.id));}}>삭제</button>
+            </>}
             {c.authorId !== me.id && (
               <button
                 onClick={() =>

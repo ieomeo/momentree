@@ -173,6 +173,8 @@ export const postAPI = {
 
 // ---------- 댓글 ----------
 export const commentAPI = {
+  edit: (id: string, content: string) => rpc<void>('comment.edit', id, content),
+  remove: (id: string) => rpc<void>('comment.delete', id),
   list: (postId: string) => rpc<Comment[]>('comment.list', postId),
   add: (postId: string, content: string) => rpc<void>('comment.add', postId, content),
 };

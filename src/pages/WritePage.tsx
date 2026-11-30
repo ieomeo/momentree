@@ -49,15 +49,31 @@ export default function WritePage() {
   const { data: me } = useMe();
   const post = useQuery({ queryKey: ['post', id], queryFn: () => postAPI.get(id!), enabled: !!id });
   if (!me) return <p>계정을 확인하는 중이에요.</p>;
-  if (!id) return <PostForm key={`${me.id}:new`} userId={me.id} />;
+  if (!id) return <DraftShelf key={me.id} userId={me.id} />;
   if (post.isPending) return <p>글을 불러오는 중이에요.</p>;
   if (post.isError) return <p>{errorMessage(post.error)}</p>;
   if (post.data.authorId !== me?.id) return <p>자신이 쓴 글만 수정할 수 있어요.</p>;
   return <PostForm key={`${me.id}:${id}`} userId={me.id} existing={post.data} />;
 }
 
-function PostForm({ existing, userId }: { existing?: PostView; userId: string }) {
-  const key = `${DRAFT_KEY}:${userId}:${existing?.id ?? "new"}`;
+function DraftShelf({ userId }: { userId: string }) {
+  const [slot, setSlot] = useState(0);
+  const [, refresh] = useState(0);
+  const slots = Array.from({ length: 8 }, (_, i) => i);
+  const drafts = slots.map(i => load<WriteForm | null>(`${DRAFT_KEY}:${userId}:${i ? `new-${i}` : 'new'}`, null));
+  return <>
+    <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'.75rem',maxWidth:720,margin:'0 auto 1rem'}}>
+      <label>임시글 보관함 <select value={slot} onChange={e=>setSlot(Number(e.target.value))}>
+        {slots.map(i=><option key={i} value={i}>{i+1}. {drafts[i]?.title?.trim().slice(0,40) || drafts[i]?.content?.trim().slice(0,28) || (drafts[i] ? '제목 없는 초안' : '빈 칸')}</option>)}
+      </select></label>
+      <Button type="button" $variant="sand" disabled={drafts.every(Boolean)} onClick={()=>setSlot(drafts.findIndex(d=>!d))}>빈 초안 열기</Button>
+    </div>
+    <PostForm key={slot} userId={userId} slot={slot} onDiscard={()=>refresh(n=>n+1)} />
+  </>;
+}
+
+function PostForm({ existing, userId, slot = 0, onDiscard }: { existing?: PostView; userId: string; slot?: number; onDiscard?: () => void }) {
+  const key = `${DRAFT_KEY}:${userId}:${existing?.id ?? (slot ? `new-${slot}` : "new")}`;
   const [restored, setRestored] = useState(() => load<WriteForm | null>(key, null));
   const base: WriteForm = existing ? { category: existing.category, title: existing.title, content: existing.content } : EMPTY_FORM;
   const [draftStatus, setDraftStatus] = useState("");
@@ -75,12 +91,13 @@ function PostForm({ existing, userId }: { existing?: PostView; userId: string })
         if (values.category || values.title || values.content) save(key, values);
         else localStorage.removeItem(key);
         setDraftStatus('이 브라우저에 자동 저장했어요.');
+        onDiscard?.();
       } catch {
         setDraftStatus('이 브라우저에 저장할 수 없어요. 창을 닫기 전에 글을 복사해 주세요.');
       }
     });
     return () => sub.unsubscribe();
-  }, [key, watch]);
+  }, [key, watch, onDiscard]);
   // 공지글 카테고리는 운영자에게만 보입니다.
   const categories: readonly Category[] = existing ? (existing.category === NOTICE_CATEGORY ? [NOTICE_CATEGORY] : CATEGORIES)
     : isAdmin ? ALL_CATEGORIES : CATEGORIES;
@@ -119,6 +136,7 @@ function PostForm({ existing, userId }: { existing?: PostView; userId: string })
     reset(base);
     setRestored(null);
     setDraftStatus('초안을 지웠어요.');
+    onDiscard?.();
   };
 
   return (

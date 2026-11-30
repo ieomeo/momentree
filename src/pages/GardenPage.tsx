@@ -263,7 +263,7 @@ export default function GardenPage() {
       </Profile>
 
       <section>
-        {tab === 'profile' && <GardenProfile fixedGrowth={superAdmin} />}
+        {tab === 'profile' && <GardenProfile key={me.id} userId={me.id} fixedGrowth={superAdmin} />}
         {tab === 'inbox' && <GardenInbox />}
         {tab === 'leaves' && (
           <>
