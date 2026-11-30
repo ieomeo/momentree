@@ -1,3 +1,4 @@
+import { gardenHint } from '../components/GardenMood';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -113,6 +114,7 @@ function PostForm({ existing, userId, slot = 0, onDiscard }: { existing?: PostVi
       try { localStorage.removeItem(key); } catch { /* 게시 성공은 저장소 오류와 별개예요. */ }
       await qc.invalidateQueries();
       toast.success(existing ? '글을 수정했어요 🌿' : values.category === NOTICE_CATEGORY ? '공지글이 등록됐어요 📌' : '글이 등록됐어요 🌿');
+      gardenHint(userId, values.category, keywordCount > 0);
       navigate(`/post/${post.id}`);
     } catch (e) {
       toast.error(errorMessage(e));

@@ -244,7 +244,8 @@ export const noteAPI = {
 
 export const profileAPI = {
   get: (id: string, offset: number) => rpc<{ nickname: string; avatar: string | null; bio: string; own: boolean; more: boolean; posts: {id: string; title: string; category: string; created_at: string}[] }>('profile.get', id, offset),
-  garden: () => rpc<{bio: string; total: number}>('profile.garden'),
+  saveMood: (season:string, sky:string) => rpc<void>('profile.saveMood',season,sky),
+  garden: () => rpc<{bio: string; total: number; mood: {season:string;sky:string}}>('profile.garden'),
   save: (bio: string) => rpc<void>('profile.saveBio', bio),
   send: (id: string, body: string) => rpc<void>('direct.send', id, body),
   inbox: (offset: number) => rpc<{more: boolean; notes: {id: string; nickname: string}[]}>('direct.inbox', offset),
