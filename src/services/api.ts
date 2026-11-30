@@ -154,7 +154,16 @@ export const authAPI = {
 
 // ---------- 글 ----------
 export const postAPI = {
-  list: (category: Category | '전체' = '전체', sort: 'latest' | 'likes' | 'newcomers' = 'latest') =>
+  audioPlay: (id: string) => rpc<string>('post.audioPlay',id),
+  uploadAudio: async (file: File) => {
+    const ext = file.name.split('.').pop()?.toLowerCase();
+    if ((ext !== 'mp3' && ext !== 'm4a') || file.size < 1 || file.size > 10*1024*1024) throw new Error('10MB 이하의 MP3 또는 M4A를 선택해주세요.');
+    const {path,token} = await rpc<{path:string;token:string}>('post.audioUpload',ext);
+    const {error} = await requireSupabase().storage.from('lyrics-audio').uploadToSignedUrl(path,token,file,{contentType:ext==='mp3'?'audio/mpeg':'audio/mp4'});
+    if (error) throw new Error('음원을 올리지 못했어요. 파일과 저장 공간을 확인해주세요.');
+    return path;
+  },
+  list: (category: Category | '전체' = '전체', sort: 'latest' | 'likes' | 'newcomers' | 'music' = 'latest') =>
     rpc<PostView[]>('post.list', category, sort),
   search: (query: string) => rpc<PostView[]>('post.search', query),
   mine: () => rpc<PostView[]>('post.mine'),
@@ -162,9 +171,9 @@ export const postAPI = {
   gardenEcho: (previous: string | null) => rpc<{id:string;title:string;excerpt:string;nickname:string;category:string}|null>("post.gardenEcho",previous),
   get: (id: string) => rpc<PostView>('post.get', id),
   // 위기 키워드는 서버가 직접 세므로 두 번째 값은 참고용이에요.
-  create: (input: { category: Category; title: string; content: string }, keywordCount = 0) =>
+  create: (input: { category: Category; title: string; content: string; audioPath?: string | null; audioConsent?: boolean }, keywordCount = 0) =>
     rpc<PostView>('post.create', input, keywordCount),
-  update: (id: string, input: { category: Category; title: string; content: string }) =>
+  update: (id: string, input: { category: Category; title: string; content: string; audioPath?: string | null; audioConsent?: boolean }) =>
     rpc<PostView>('post.update', id, input),
   toggleLike: (id: string) => rpc<void>('post.toggleLike', id),
   setPinned: (id: string, pinned: boolean) => rpc<void>('post.setPinned', id, pinned),

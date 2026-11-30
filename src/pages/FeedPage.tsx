@@ -106,7 +106,7 @@ const PillButton = styled.button`
 export default function FeedPage() {
   const { data: me } = useMe();
   const [category, setCategory] = useState<Category | '전체'>('전체');
-  const [sort, setSort] = useState<'latest' | 'likes' | 'newcomers'>('latest');
+  const [sort, setSort] = useState<'latest' | 'likes' | 'newcomers' | 'music'>('latest');
   const [searchText, setSearchText] = useState(''); // [추가] 입력 중인 검색어
   const [query, setQuery] = useState(''); // [추가] 실제로 검색한 키워드
   const [legal, setLegal] = useState<'promise' | 'policy' | null>(null); // [추가] 약속·운영자 조치 기준 전문
@@ -144,6 +144,7 @@ export default function FeedPage() {
             $active={!searching && category === c}
             onClick={() => {
               setCategory(c);
+              if (sort === 'music' && c !== '가사') setSort('latest');
               clearSearch();
             }}
           >
@@ -175,6 +176,7 @@ export default function FeedPage() {
               <Chip $active={sort === 'latest'} onClick={() => setSort('latest')}>최신순</Chip>
               <Chip $active={sort === 'likes'} onClick={() => setSort('likes')}>공감순</Chip>
               <Chip $active={sort === 'newcomers'} onClick={() => setSort('newcomers')}>신규</Chip>
+              {category === '가사' && <Chip $active={sort === 'music'} onClick={() => setSort('music')}>음악</Chip>}
             </Tabs>
             {sort === 'newcomers' && (
               <Muted style={{ marginBottom: '0.8rem' }}>회원마다 가입 후 처음 쓴 글 한 편만 보여요.</Muted>

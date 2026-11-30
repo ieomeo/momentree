@@ -37,6 +37,7 @@ export interface User {
 }
 
 export interface Post {
+  hasAudio?: boolean;
   editedAt?: string | null;
   id: string;
   authorId: string;

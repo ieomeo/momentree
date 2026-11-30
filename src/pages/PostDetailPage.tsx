@@ -1,3 +1,4 @@
+import GardenSound from '../components/GardenSound';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -93,6 +94,15 @@ const CommentRow = styled.div`
 
 const smallButton = { padding: '0.2rem 0.65rem', fontSize: '0.8rem' } as const;
 
+function LyricsAudio({id}:{id:string}) {
+  const [url,setUrl]=useState('');
+  const [loading,setLoading]=useState(false);
+  return <div style={{marginBlock:'1rem'}}>{url ? <audio controls preload="none" src={url} aria-label="게시글 음악" onError={()=>setUrl('')} /> : <Button type="button" $variant="sand" disabled={loading} onClick={async()=>{
+    setLoading(true);
+    try {setUrl(await postAPI.audioPlay(id));} catch(e){toast.error(errorMessage(e));} finally {setLoading(false);}
+  }}>{loading?'불러오는 중…':'첨부 음악 듣기'}</Button>}</div>;
+}
+
 export default function PostDetailPage() {
   const navigate = useNavigate();
   const { id = '' } = useParams();
@@ -141,6 +151,7 @@ export default function PostDetailPage() {
 
   return (
     <Wrap>
+      {!p.isPrivate && !p.hidden && `${p.title} ${p.content}`.includes('꿈') && <GardenSound key={`${me.id}:${id}`} userId={me.id} dream /> }
       <PostBox data-notice={isNotice ? 'true' : undefined}>
         <TopRow>
           {isNotice ? <NoticeBadge>공지글</NoticeBadge> : <Tag $bg={categoryColor(p.category)}>{p.category}</Tag>}
@@ -168,6 +179,7 @@ export default function PostDetailPage() {
         </Head>
         <Body>{p.content}</Body>
 
+        {p.hasAudio && !p.hidden && <LyricsAudio key={id} id={id} />}
         <Bar>
           <Button $variant={liked ? 'primary' : 'pink'} onClick={() => run(() => postAPI.toggleLike(id))}>
             <FaHeart /> 공감 {p.likedBy.length}

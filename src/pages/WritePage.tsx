@@ -111,12 +111,18 @@ function PostForm({ existing, userId, slot = 0, onDiscard }: { existing?: PostVi
     : isAdmin ? ALL_CATEGORIES : CATEGORIES;
   const [crisis, setCrisis] = useState<{ values: WriteForm; count: number } | null>(null);
 
+  const [music,setMusic] = useState(!!existing?.hasAudio);
+  const [audio,setAudio] = useState<File|null>(null);
+  const [audioConsent,setAudioConsent] = useState(false);
   const [saving, setSaving] = useState(false);
   const publish = async (values: WriteForm, keywordCount: number) => {
     if (values.category === '' || saving) return;
     setSaving(true);
     try {
-      const input = { category: values.category, title: values.title.trim(), content: values.content.trim() };
+      const wantsAudio = values.category === '가사' && music;
+      if (wantsAudio && (!existing?.hasAudio || audio) && (!audio || !audioConsent)) throw new Error('음원 파일을 고르고 업로드 기준에 동의해주세요.');
+      const audioPath = wantsAudio ? (audio ? await postAPI.uploadAudio(audio) : undefined) : null;
+      const input = { audioPath, audioConsent, category: values.category, title: values.title.trim(), content: values.content.trim() };
       const post = existing ? await postAPI.update(existing.id, input) : await postAPI.create(input, keywordCount);
       try { localStorage.removeItem(key); } catch { /* 게시 성공은 저장소 오류와 별개예요. */ }
       await qc.invalidateQueries();
@@ -177,9 +183,17 @@ function PostForm({ existing, userId, slot = 0, onDiscard }: { existing?: PostVi
       </Field>
       <Guide>서로의 마음을 읽어주는 공간이에요. 구체적인 방법·수단 묘사는 올릴 수 없어요.</Guide>
       <p role="status" style={{marginBottom: '0.85rem'}}>{draftStatus || (restored ? '이 브라우저에서 마지막으로 쓰던 글을 불러왔어요.' : '작성 중인 글은 이 브라우저에만 자동 저장돼요.')}</p>
+      {watch('category') === '가사' && music && <fieldset style={{marginBlock:'1rem',padding:'1rem',border:'1px solid #d8decb',borderRadius:10}}>
+        <legend>음악 첨부</legend>
+        <p>본인이 직접 쓴 가사로 AI를 이용해 만든 음악만 올릴 수 있어요. 기존 대중가요 등 타인의 저작물을 무단으로 올릴 수 없습니다.</p>
+        <label>음원 파일 (MP3·M4A, 10MB 이하) <input type="file" accept=".mp3,.m4a" disabled={saving} onChange={e=>setAudio(e.target.files?.[0] ?? null)} /></label>
+        {existing?.hasAudio && !audio && <p>새 파일을 고르지 않으면 기존 음원이 유지돼요.</p>}
+        <p><label><input type="checkbox" checked={audioConsent} onChange={e=>setAudioConsent(e.target.checked)} /> 업로드 기준을 확인했고, 이 음원을 게시할 권한이 있습니다.</label></p>
+      </fieldset>}
       <Actions>
         {existing && <Button type="button" $variant="sand" disabled={saving} onClick={() => navigate(`/post/${existing.id}`)}>나가기</Button>}
         <Button type="button" $variant="sand" disabled={saving} onClick={discardDraft}>초안 지우기</Button>
+        {watch('category') === '가사' && <label style={{display:'inline-flex',alignItems:'center',gap:'.45rem'}}><input type="checkbox" checked={music} disabled={saving} onChange={e=>setMusic(e.target.checked)} /> 음악</label>}
         <Button type="submit" disabled={isSubmitting || saving}>{existing ? '수정 저장' : '등록하기'}</Button>
       </Actions>
 
