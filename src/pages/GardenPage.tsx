@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 import styled from '@emotion/styled';
@@ -8,12 +8,13 @@ import { FaCamera } from 'react-icons/fa';
 import { GardenInbox, GardenProfile } from '../components/GardenExtras';
 import AdminManageModal from '../components/AdminManageModal';
 import PostCard from '../components/PostCard';
+import { ProfileAvatar } from '../components/AuthorProfile';
 import WithdrawModal from '../components/WithdrawModal';
 import { Button, Card, Input, Modal, Muted } from '../components/ui';
 import { useMe } from '../hooks/useMe';
 import {
   DAILY_CAP, NICKNAME_MAX, WITHDRAW_BLOCK_DAYS,
-  authAPI, isSuperAdmin, leafAPI, postAPI, socialAPI,
+  authAPI, isSuperAdmin, leafAPI, postAPI, profileAPI, socialAPI,
 } from '../services/api';
 import { errorMessage, timeAgo, todayKey } from '../services/format';
 import { fileToAvatar } from '../services/image';
@@ -163,7 +164,7 @@ export default function GardenPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const myPosts = useQuery({ queryKey: ['posts', 'mine'], queryFn: postAPI.mine });
-  const subs = useQuery({ queryKey: ['posts', 'subscribed'], queryFn: postAPI.subscribedFeed });
+  const subs = useQuery({ queryKey: ['subscribed-accounts',me?.id], queryFn: profileAPI.subscriptions, enabled: !!me && tab === 'subs' });
   const logs = useQuery({ queryKey: ['leaf-logs'], queryFn: leafAPI.logs });
   const blocked = useQuery({ queryKey: ['blocked'], queryFn: socialAPI.blockedUsers });
 
@@ -310,8 +311,10 @@ export default function GardenPage() {
 
         {tab === 'subs' && (
           <List>
-            {(subs.data ?? []).length === 0 && <Muted>구독한 작성자가 없어요. 글 상세에서 구독해보세요.</Muted>}
-            {(subs.data ?? []).map((p) => <PostCard key={p.id} post={p} />)}
+            {subs.isPending && <Muted>구독 중인 계정을 불러오는 중이에요.</Muted>}
+            {subs.isError && <Muted>구독 목록을 불러오지 못했어요.</Muted>}
+            {subs.data?.length === 0 && <Muted>구독 중인 계정이 없어요. 작성자 프로필에서 구독해 보세요.</Muted>}
+            {subs.data?.map(account => <Link key={account.id} to={`/profile/${account.id}`} style={{display:'flex',alignItems:'center',gap:'.75rem',padding:'.85rem 1rem',border:'1px solid #d8decb',borderRadius:12,background:'#fbfcf8'}}><ProfileAvatar avatar={account.avatar} size={36}/><strong>{account.nickname}</strong></Link>)}
           </List>
         )}
 

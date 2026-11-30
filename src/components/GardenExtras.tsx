@@ -54,31 +54,33 @@ export function GardenProfile({ fixedGrowth,userId }: { fixedGrowth:boolean;user
 export function GardenInbox(){
   const [params,setParams]=useSearchParams();
   const id=params.get('note');
+  const folder=params.get('folder')==='sent'?'sent':'received';
+  const title=folder==='sent'?'보낸 쪽지':'받은 쪽지';
   const [page,setPage]=useState(0);
-  const q=useQuery({queryKey:['direct-inbox',page],queryFn:()=>profileAPI.inbox(page*20),enabled:!id});
-  if(id) return <NoteDetail key={id} id={id} close={()=>setParams({tab:'inbox'})} />;
-  return <Card><h3>받은 쪽지</h3>
+  const q=useQuery({queryKey:['direct-inbox',folder,page],queryFn:()=>profileAPI.inbox(page*20,folder),enabled:!id});
+  if(id) return <NoteDetail key={`${folder}:${id}`} id={id} folder={folder} close={()=>setParams({tab:'inbox',folder})} />;
+  return <Card><nav aria-label="쪽지함" style={{display:'flex',gap:'.75rem',marginBottom:'1rem'}}>{(['received','sent'] as const).map(box=><Button key={box} aria-pressed={folder===box} $variant={folder===box?'primary':'sand'} onClick={()=>{setPage(0);setParams({tab:'inbox',folder:box});}}>{box==='sent'?'보낸 쪽지':'받은 쪽지'}</Button>)}</nav><h3>{title}</h3>
     {!q.data && <p>{q.isError?errorMessage(q.error):'쪽지를 불러오는 중이에요.'}</p>}
-    {q.data?.notes.length===0 && <p>받은 쪽지가 없어요.</p>}
+    {q.data?.notes.length===0 && <p>{title}가 없어요.</p>}
     <ul style={{display:'grid',gap:'.65rem'}}>{q.data?.notes.map(n=><li key={n.id} style={{margin:0}}>
-      <Link to={`/me?tab=inbox&note=${n.id}`} aria-label={`${n.nickname}님의 쪽지 열기`} style={{display:'block',border:'1px solid #d8decb',borderRadius:12,padding:'.85rem 1rem',background:'#fbfcf8'}}>{n.nickname}</Link>
+      <Link to={`/me?tab=inbox&folder=${folder}&note=${n.id}`} aria-label={`${n.nickname} · 쪽지 열기`} style={{display:'block',border:'1px solid #d8decb',borderRadius:12,padding:'.85rem 1rem',background:'#fbfcf8'}}>{n.nickname}</Link>
     </li>)}</ul>
     {(page>0 || q.data?.more) && <nav aria-label="쪽지 목록 페이지" style={{display:'flex',gap:'.8rem',alignItems:'center'}}><Button disabled={!page} onClick={()=>setPage(page-1)}>이전</Button> {page+1} <Button disabled={!q.data?.more} onClick={()=>setPage(page+1)}>다음</Button></nav>}
   </Card>;
 }
-function NoteDetail({id,close}: {id:string;close:()=>void}) {
+function NoteDetail({id,close,folder}: {id:string;close:()=>void;folder:"received"|"sent"}) {
   const [reporting,setReporting]=useState(false), [reason,setReason]=useState(''), [busy,setBusy]=useState(false);
-  const q=useQuery({queryKey:['direct-detail',id],queryFn:()=>profileAPI.noteDetail(id)});
+  const q=useQuery({queryKey:['direct-detail',folder,id],queryFn:()=>profileAPI.noteDetail(id,folder)});
   const n=q.data;
   return <Card>
     <Button $variant="sand" onClick={close}>← 쪽지 목록</Button>
     {!n && <p>{q.isError?errorMessage(q.error):'쪽지를 여는 중이에요.'}</p>}
     {n && <>
-      <h3>{n.nickname}님의 쪽지</h3>
+      <h3>{folder==='sent'?`${n.nickname}님에게 보낸 쪽지`:`${n.nickname}님의 쪽지`}</h3>
       <p style={{color:'#686355'}}>{timeAgo(n.created_at)}</p>
       <p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',padding:'1rem',borderRadius:12,background:'#f7f8f2'}}>{n.body}</p>
-      <div style={{marginBlockStart:'1.5rem'}}>{n.reported ? <span>신고 접수됨</span> : <Button $variant="sand" onClick={()=>setReporting(!reporting)}>{reporting?'취소':'신고'}</Button>}</div>
-      {!n.reported && reporting && <form onSubmit={async e=>{e.preventDefault();if(busy)return;setBusy(true);try{await profileAPI.report(n.id,reason);setReporting(false);await q.refetch();toast.success('신고를 접수했어요.');}catch(e){toast.error(errorMessage(e));}finally{setBusy(false);}}}>
+      {folder==='received' && <div style={{marginBlockStart:'1.5rem'}}>{n.reported ? <span>신고 접수됨</span> : <Button $variant="sand" onClick={()=>setReporting(!reporting)}>{reporting?'취소':'신고'}</Button>}</div>}
+      {folder==='received' && !n.reported && reporting && <form onSubmit={async e=>{e.preventDefault();if(busy)return;setBusy(true);try{await profileAPI.report(n.id,reason);setReporting(false);await q.refetch();toast.success('신고를 접수했어요.');}catch(e){toast.error(errorMessage(e));}finally{setBusy(false);}}}>
         <label>신고 이유 <Textarea style={{display:'block',minHeight:88}} value={reason} onChange={e=>setReason(e.target.value)} maxLength={250} required /></label>
         <Button type="submit" disabled={busy || !reason.trim()}>신고 접수</Button>
       </form>}

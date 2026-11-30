@@ -57,6 +57,13 @@ export default function WritePage() {
   return <PostForm key={`${me.id}:${id}`} userId={me.id} existing={post.data} />;
 }
 
+const DraftSelect = styled.select`
+  font: inherit; color: inherit; background: #f8f5eb;
+  border: 1px solid #d8decb; border-radius: 10px;
+  padding: .45rem .7rem; max-width: min(65vw, 18rem);
+  &:focus-visible { outline: 2px solid #738359; outline-offset: 2px; }
+`;
+
 function DraftShelf({ userId }: { userId: string }) {
   const [slot, setSlot] = useState(0);
   const [, refresh] = useState(0);
@@ -64,9 +71,9 @@ function DraftShelf({ userId }: { userId: string }) {
   const drafts = slots.map(i => load<WriteForm | null>(`${DRAFT_KEY}:${userId}:${i ? `new-${i}` : 'new'}`, null));
   return <>
     <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'.75rem',maxWidth:720,margin:'0 auto 1rem'}}>
-      <label>임시글 보관함 <select value={slot} onChange={e=>setSlot(Number(e.target.value))}>
+      <label>임시글 보관함 <DraftSelect value={slot} onChange={e=>setSlot(Number(e.target.value))}>
         {slots.map(i=><option key={i} value={i}>{i+1}. {drafts[i]?.title?.trim().slice(0,40) || drafts[i]?.content?.trim().slice(0,28) || (drafts[i] ? '제목 없는 초안' : '빈 칸')}</option>)}
-      </select></label>
+      </DraftSelect></label>
       <Button type="button" $variant="sand" disabled={drafts.every(Boolean)} onClick={()=>setSlot(drafts.findIndex(d=>!d))}>빈 초안 열기</Button>
     </div>
     <PostForm key={slot} userId={userId} slot={slot} onDiscard={()=>refresh(n=>n+1)} />

@@ -224,6 +224,7 @@ export const adminAPI = {
   // 이용 제한은 기간(1·3·7·30일, 0=영구)을 함께 보내요.
   resolveReport: (id: string, action: ReportAction, days?: number, stop = false) => rpc<void>('admin.resolveReport', id, action, days, stop),
   reportHistory: (id: string) => rpc<{ id: string; action: string; stopped: boolean; days: number | null; leafDelta: number; createdAt: string }[]>('admin.reportHistory', id),
+  restrictionHistory: (id: string) => rpc<{known:boolean;entries:{id:string;days:number;createdAt:string}[]}>('admin.restrictionHistory',id),
   liftRestriction: (reportId: string) => rpc<void>('admin.liftRestriction', reportId),
   setAlertStatus: (id: string, status: ProcessStatus) => rpc<void>('admin.setAlertStatus', id, status),
   sendCareNotice: (alertId: string) => rpc<void>('admin.sendCareNotice', alertId),
@@ -248,7 +249,8 @@ export const profileAPI = {
   garden: () => rpc<{bio: string; total: number; mood: {season:string;sky:string}}>('profile.garden'),
   save: (bio: string) => rpc<void>('profile.saveBio', bio),
   send: (id: string, body: string) => rpc<void>('direct.send', id, body),
-  inbox: (offset: number) => rpc<{more: boolean; notes: {id: string; nickname: string}[]}>('direct.inbox', offset),
-  noteDetail: (id: string) => rpc<{id: string; sender_id: string; nickname: string; body: string; created_at: string; reported: boolean}>('direct.detail', id),
+  subscriptions: () => rpc<{id:string;nickname:string;avatar:string|null}[]>('profile.subscriptions'),
+  inbox: (offset: number, folder: 'received' | 'sent') => rpc<{more: boolean; notes: {id: string; nickname: string}[]}>('direct.inbox', offset, folder),
+  noteDetail: (id: string, folder: 'received' | 'sent') => rpc<{id: string; sender_id: string; nickname: string; body: string; created_at: string; reported: boolean}>('direct.detail', id, folder),
   report: (id: string, reason: string) => rpc<void>('direct.report', id, reason),
 };

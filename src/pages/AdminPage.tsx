@@ -307,6 +307,7 @@ export default function AdminPage() {
         }} />}
       {restrictId && (
         <RestrictModal
+          reportId={restrictId}
           initialDays={reportList.find((r) => r.id === restrictId)?.days ?? undefined}
           initialStop={reportList.find((r) => r.id === restrictId)?.stopped}
           onClose={() => setRestrictId(null)}

@@ -5,7 +5,7 @@ import { toast } from 'react-toastify';
 import { ProfileAvatar } from '../components/AuthorProfile';
 import { Button, Card, Textarea } from '../components/ui';
 import { useMe } from '../hooks/useMe';
-import { profileAPI } from '../services/api';
+import { profileAPI, socialAPI, SUBSCRIBE_COST } from '../services/api';
 import { errorMessage, timeAgo } from '../services/format';
 
 export default function ProfilePage() {
@@ -17,17 +17,25 @@ function Profile({id}: {id: string}) {
   const me = useMe().data;
   const qc = useQueryClient();
   const q = useQuery({queryKey: ['profile',id,page], queryFn: () => profileAPI.get(id,page*20)});
+  const [subBusy,setSubBusy]=useState(false);
+  const subscribed=me?.subscribed.includes(id) ?? false;
+  const subscribe=async()=>{
+    if(subBusy || subscribed || !me) return;
+    if(!me.isSuperAdmin && !window.confirm(`나뭇잎 ${SUBSCRIBE_COST}개를 사용하여 구독할까요?`)) return;
+    setSubBusy(true);
+    try { await socialAPI.subscribe(id); await Promise.all([qc.invalidateQueries({queryKey:['me']}),qc.invalidateQueries({queryKey:['subscribed-accounts']}),qc.invalidateQueries({queryKey:['leaf-logs']})]); toast.success('구독했어요.'); } catch(e){toast.error(errorMessage(e));} finally{setSubBusy(false);}
+  };
   const p = q.data;
   if (!p) return <p>{q.isError ? errorMessage(q.error) : '프로필을 불러오는 중이에요.'}</p>;
   return <Card>
     <Link to="/feed" style={{display:'block', width:'fit-content'}}>← 피드로</Link>
     <h2 style={{display:'flex', alignItems:'center', gap:'.5rem', flexWrap:'wrap'}}><ProfileAvatar avatar={p.avatar} size={48} />{p.nickname}
-      {!p.own && <Button onClick={() => setOpen(!open)}>쪽지</Button>}
+      {!p.own && <><Button onClick={() => setOpen(!open)}>쪽지</Button><Button $variant="sand" disabled={!me || subscribed || subBusy} onClick={()=>void subscribe()}>{subscribed?'구독 중':'구독'}</Button></>}
     </h2>
     <p style={{whiteSpace:'pre-wrap', overflowWrap:'anywhere'}}>{p.bio || '아직 작성한 자기소개가 없어요.'}</p>
     {open && <form onSubmit={async e => {
       e.preventDefault(); if (busy) return; setBusy(true);
-      try { await profileAPI.send(id,body); setBody(''); setOpen(false); toast.success('쪽지를 보냈어요.'); void qc.invalidateQueries({queryKey:['me']}); void qc.invalidateQueries({queryKey:['leaf-logs']}); }
+      try { await profileAPI.send(id,body); setBody(''); setOpen(false); void qc.invalidateQueries({queryKey:['direct-inbox','sent']}); toast.success('쪽지를 보냈어요.'); void qc.invalidateQueries({queryKey:['me']}); void qc.invalidateQueries({queryKey:['leaf-logs']}); }
       catch(e) { toast.error(errorMessage(e)); } finally { setBusy(false); }
     }}><label>쪽지 내용 <Textarea style={{display:'block',minHeight:104}} value={body} onChange={e=>setBody(e.target.value)} maxLength={1000} required /></label>
     <p>{me?.isSuperAdmin ? '총괄 운영자는 나뭇잎이 차감되지 않아요.' : '한 번 보내면 나뭇잎 30개가 소모돼요.'} 쪽지함에서는 답장할 수 없어요.</p><Button type="submit" disabled={busy || !body.trim()}>보내기</Button></form>}

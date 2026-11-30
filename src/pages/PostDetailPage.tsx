@@ -10,7 +10,7 @@ import LeafIcon from '../components/LeafIcon';
 import ReportModal from '../components/ReportModal';
 import { Button, Card, Input, Muted, NoticeBadge, Tag } from '../components/ui';
 import { useMe } from '../hooks/useMe';
-import { commentAPI, postAPI, socialAPI, SUBSCRIBE_COST } from '../services/api';
+import { commentAPI, postAPI, socialAPI } from '../services/api';
 import { errorMessage, timeAgo } from '../services/format';
 import { categoryColor, color } from '../styles/theme';
 import { NOTICE_CATEGORY } from '../types';
@@ -131,7 +131,6 @@ export default function PostDetailPage() {
   const isAdmin = me.role === 'admin';
   const isNotice = p.category === NOTICE_CATEGORY;
   const liked = p.likedBy.includes(me.id);
-  const subscribed = me.subscribed.includes(p.authorId);
 
   const submitComment = async () => {
     const content = text.trim();
@@ -173,16 +172,6 @@ export default function PostDetailPage() {
           <Button $variant={liked ? 'primary' : 'pink'} onClick={() => run(() => postAPI.toggleLike(id))}>
             <FaHeart /> 공감 {p.likedBy.length}
           </Button>
-          {!isMine && (
-            <Button
-              $variant="sand"
-              disabled={subscribed}
-              title={me.isSuperAdmin ? '차감 없이 구독' : `나뭇잎 ${SUBSCRIBE_COST}개로 구독`}
-              onClick={() => run(() => socialAPI.subscribe(p.authorId), '구독했어요')}
-            >
-              {subscribed ? '구독 중' : '구독'}
-            </Button>
-          )}
           <Muted style={{ flex: 1 }}>공감하면 작성자에게 나뭇잎이 쌓여요</Muted>
           {!isMine && (
             <>
