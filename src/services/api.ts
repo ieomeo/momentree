@@ -159,6 +159,7 @@ export const postAPI = {
   search: (query: string) => rpc<PostView[]>('post.search', query),
   mine: () => rpc<PostView[]>('post.mine'),
   subscribedFeed: () => rpc<PostView[]>('post.subscribed'),
+  gardenEcho: (previous: string | null) => rpc<{id:string;title:string;excerpt:string;nickname:string;category:string}|null>("post.gardenEcho",previous),
   get: (id: string) => rpc<PostView>('post.get', id),
   // 위기 키워드는 서버가 직접 세므로 두 번째 값은 참고용이에요.
   create: (input: { category: Category; title: string; content: string }, keywordCount = 0) =>

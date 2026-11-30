@@ -1,3 +1,5 @@
+import GardenSound from './GardenSound';
+import GardenEcho from './GardenEcho';
 import { GardenGallery, STAGES } from './GardenGallery';
 import GardenMood from './GardenMood';
 import { useState } from 'react';
@@ -17,11 +19,12 @@ export function GardenProfile({ fixedGrowth,userId }: { fixedGrowth:boolean;user
   const {total,bio}=q.data;
   const index=fixedGrowth ? 14 : STAGES.reduce((current,[min],i)=>total>=min?i:current,0);
   const stage=STAGES[index], next=STAGES.at(index+1);
-  return <Card><h3>나의 프로필</h3><GardenGallery />
+  return <Card><h3>나의 프로필</h3><div style={{display:'flex',flexWrap:'wrap',gap:'.75rem'}}><GardenGallery /><GardenEcho /></div>
     <form onSubmit={async e=>{e.preventDefault(); if(busy)return; setBusy(true); try {await profileAPI.save(draft??bio); await qc.invalidateQueries({queryKey:['garden-profile']}); void qc.invalidateQueries({queryKey:['profile']}); setDraft(null); toast.success('자기소개를 저장했어요.');} catch(e){toast.error(errorMessage(e));} finally{setBusy(false);}}}>
       <label>자기소개 (최대 500자 · 다른 회원에게 공개)<Textarea style={{display:'block',minHeight:104}} maxLength={500} value={draft??bio} onChange={e=>setDraft(e.target.value)} /></label>
       <Button disabled={busy || draft===null} type="submit">저장</Button>
     </form>
+    <GardenSound key={userId} userId={userId} />
     <GardenMood id={userId} initial={q.data.mood}>
     {index >= 11 ? (
       <figure style={{position:'relative', isolation:'isolate', overflow:'hidden', borderRadius:18, marginBlockStart:'1.6rem', minHeight:'clamp(240px, 48vw, 490px)', display:'flex', alignItems:'flex-end', background:'#403522'}}>

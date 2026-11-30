@@ -54,7 +54,8 @@ function DetailRow({ summary, status, children, id, kind, memo }: {summary: stri
       <div className="detail-section"><section style={{marginBottom:'1rem'}}>
         <strong>작성자 최근 경고·제재</strong>
         {sanctions.isPending ? <p>불러오는 중이에요.</p> : sanctions.isError ? <p role="alert">이력을 불러오지 못했어요.</p> : !sanctions.data ? <p>작성자 계정을 확인할 수 없어요.</p> : <>
-          <p>{sanctions.data.nickname} · 경고 및 게시 중단 {sanctions.data.warnings}건 · 이용 제한 {sanctions.data.restrictions}건</p>
+          <p style={{marginTop:'.4rem',overflowWrap:'anywhere'}}><strong>{sanctions.data.nickname}</strong></p>
+          <p style={{margin:'.2rem 0 .45rem',fontSize:'.9rem'}}><span style={{whiteSpace:'nowrap'}}>경고 및 게시 중단 {sanctions.data.warnings}건</span> · <span style={{whiteSpace:'nowrap'}}>이용 제한 {sanctions.data.restrictions}건</span></p>
           {sanctions.data.recent.length ? <ul>{sanctions.data.recent.map(row=><li key={row.id}>{new Date(row.createdAt).toLocaleDateString('ko-KR')} · {row.action}{row.days==null?'':row.days===0?' · 영구':` · ${row.days}일`}</li>)}</ul> : <p>기록된 조치가 없어요.</p>}
           <small>최근 8건 · 만료·번복된 결정도 기록에 포함됩니다.</small>
         </>}

@@ -34,7 +34,10 @@ function Profile({id}: {id: string}) {
     <h2 style={{display:'flex', alignItems:'center', gap:'.5rem', flexWrap:'wrap'}}><ProfileAvatar avatar={p.avatar} size={48} />{p.nickname}
       {!p.own && <><Button onClick={() => setOpen(!open)}>쪽지</Button><Button $variant="sand" disabled={!me || subscribed || subBusy} onClick={()=>void subscribe()}>{subscribed?'구독 중':'구독'}</Button></>}
     </h2>
-    <p>정원 {step+1}단계 · {STAGES[step][1]}</p>
+    <figure style={{margin:'1rem 0',padding:'.8rem',border:'1px solid #d8decb',borderRadius:14,background:'#fbfaf4',maxWidth:step>=11?640:240}}>
+      <img src={`/growth/${step+1}.webp`} alt={STAGES[step][1]} loading="lazy" style={{display:'block',width:'100%',height:step>=11?'clamp(145px, 30vw, 260px)':150,objectFit:step>=11?'cover':'contain',borderRadius:9}} />
+      <figcaption style={{marginTop:'.55rem'}}>정원 {step+1}단계 · {STAGES[step][1]}</figcaption>
+    </figure>
     <p style={{whiteSpace:'pre-wrap', overflowWrap:'anywhere'}}>{p.bio || '아직 작성한 자기소개가 없어요.'}</p>
     {open && <form onSubmit={async e => {
       e.preventDefault(); if (busy) return; setBusy(true);
