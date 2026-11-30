@@ -176,7 +176,7 @@ export const commentAPI = {
   edit: (id: string, content: string) => rpc<void>('comment.edit', id, content),
   remove: (id: string) => rpc<void>('comment.delete', id),
   list: (postId: string) => rpc<Comment[]>('comment.list', postId),
-  add: (postId: string, content: string) => rpc<void>('comment.add', postId, content),
+  add: (postId: string, content: string, parentId?: string) => rpc<void>('comment.add', postId, content, parentId ?? null),
 };
 
 // ---------- 구독 · 차단 ----------
@@ -224,6 +224,7 @@ export const adminAPI = {
   // 이용 제한은 기간(1·3·7·30일, 0=영구)을 함께 보내요.
   resolveReport: (id: string, action: ReportAction, days?: number, stop = false) => rpc<void>('admin.resolveReport', id, action, days, stop),
   reportHistory: (id: string) => rpc<{ id: string; action: string; stopped: boolean; days: number | null; leafDelta: number; createdAt: string }[]>('admin.reportHistory', id),
+  authorSanctions: (kind: 'alert' | 'report', id:string) => rpc<{nickname:string;warnings:number;restrictions:number;recent:{id:string;action:string;days:number|null;createdAt:string}[]}|null>('admin.authorSanctions',kind,id),
   restrictionHistory: (id: string) => rpc<{known:boolean;entries:{id:string;days:number;createdAt:string}[]}>('admin.restrictionHistory',id),
   liftRestriction: (reportId: string) => rpc<void>('admin.liftRestriction', reportId),
   setAlertStatus: (id: string, status: ProcessStatus) => rpc<void>('admin.setAlertStatus', id, status),
@@ -244,7 +245,7 @@ export const noteAPI = {
 };
 
 export const profileAPI = {
-  get: (id: string, offset: number) => rpc<{ nickname: string; avatar: string | null; bio: string; own: boolean; more: boolean; posts: {id: string; title: string; category: string; created_at: string}[] }>('profile.get', id, offset),
+  get: (id: string, offset: number) => rpc<{ nickname: string; avatar: string | null; bio: string; growthStep: number; fixedGrowth: boolean; own: boolean; more: boolean; posts: {id: string; title: string; category: string; created_at: string}[] }>('profile.get', id, offset),
   saveMood: (season:string, sky:string) => rpc<void>('profile.saveMood',season,sky),
   garden: () => rpc<{bio: string; total: number; mood: {season:string;sky:string}}>('profile.garden'),
   save: (bio: string) => rpc<void>('profile.saveBio', bio),

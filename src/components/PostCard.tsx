@@ -130,7 +130,7 @@ export default function PostCard({ post, menu }: Props) {
             {post.authorIsAdmin && (
               <span title="운영자" style={{ display: 'inline-flex' }}><LeafIcon size={14} /></span>
             )}
-            <span>· {timeAgo(post.createdAt)}</span>
+            <span>· {timeAgo(post.createdAt)}{post.editedAt && " · 수정"}</span>
           </span>
           <span><FaHeart size={11} /> 공감 {post.likedBy.length}</span>
           <span>댓글 {post.commentCount}</span>

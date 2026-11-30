@@ -99,6 +99,7 @@ export default function PostDetailPage() {
   const qc = useQueryClient();
   const { data: me } = useMe();
   const [modal, setModal] = useState<ModalState>(null);
+  const [reply,setReply]=useState<{id:string;nickname:string}|null>(null);
   const [text, setText] = useState('');
 
   const post = useQuery({ queryKey: ['post', id], queryFn: () => postAPI.get(id) });
@@ -107,7 +108,7 @@ export default function PostDetailPage() {
   const changeComment = async (action: () => Promise<void>) => {
     if (commentBusy) return;
     setCommentBusy(true);
-    try { await action(); setEditing(null); await qc.invalidateQueries({queryKey:['comments',id]}); }
+    try { await action(); setEditing(null); await Promise.all([qc.invalidateQueries({queryKey:['comments',id]}),qc.invalidateQueries({queryKey:['post',id]}),qc.invalidateQueries({queryKey:['posts']})]); }
     catch (e) { toast.error(errorMessage(e)); }
     finally { setCommentBusy(false); }
   };
@@ -135,8 +136,7 @@ export default function PostDetailPage() {
   const submitComment = async () => {
     const content = text.trim();
     if (!content) return;
-    await run(() => commentAPI.add(id, content));
-    setText('');
+    await changeComment(async()=>{await commentAPI.add(id,content,reply?.id);setText('');setReply(null);});
   };
 
   return (
@@ -163,7 +163,7 @@ export default function PostDetailPage() {
           <Muted as="span" className="name">
             <AuthorProfile id={p.authorId} nickname={p.nickname} avatar={p.authorAvatar} />
             {p.authorIsAdmin && <span title="운영자" style={{ display: 'inline-flex' }}><LeafIcon size={16} /></span>}
-            · {timeAgo(p.createdAt)}
+            · {timeAgo(p.createdAt)}{p.editedAt && " · 수정"}
           </Muted>
         </Head>
         <Body>{p.content}</Body>
@@ -187,9 +187,13 @@ export default function PostDetailPage() {
         </Bar>
 
         <h4 style={{ marginBottom: '0.6rem' }}>댓글 {comments.data?.length ?? 0}</h4>
-        {(comments.data ?? []).map((c) => (
-          <CommentRow key={c.id}>
-            <strong>{c.nickname}</strong>
+        {(comments.data ?? []).flatMap(c=>{
+          const all=comments.data ?? [];
+          return !c.parentId || !all.some(p=>p.id===c.parentId) ? [c,...all.filter(r=>r.parentId===c.id)] : [];
+        }).map((c) => (
+          <CommentRow key={c.id} style={c.parentId?{marginInlineStart:"clamp(.75rem, 4vw, 2rem)"}:undefined}>
+            <strong>{c.parentId ? "↳ " : ""}{c.nickname}</strong>
+            {!c.parentId && <button type="button" onClick={()=>{setReply({id:c.id,nickname:c.nickname});document.getElementById("comment-input")?.focus();}}>답글</button>}
             {editing?.id === c.id ? <span className="text">
               <textarea aria-label="댓글 수정" maxLength={300} value={editing.text} onChange={e=>setEditing({id:c.id,text:e.target.value})} />
               <button disabled={commentBusy || !editing.text.trim()} onClick={()=>void changeComment(()=>commentAPI.edit(c.id,editing.text))}>저장</button>
@@ -210,17 +214,18 @@ export default function PostDetailPage() {
             )}
           </CommentRow>
         ))}
+        {reply && <p>{reply.nickname}님에게 답글 <button type="button" onClick={()=>setReply(null)}>취소</button></p>}
         <Bar style={{ marginTop: '0.8rem', marginBottom: 0 }}>
           <Input
             style={{ flex: 1, width: 'auto' }}
-            placeholder="따뜻한 한마디를 남겨보세요"
+            id="comment-input" placeholder={reply ? "답글을 남겨보세요" : "따뜻한 한마디를 남겨보세요"}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') void submitComment();
             }}
           />
-          <Button onClick={submitComment}>등록</Button>
+          <Button disabled={commentBusy} onClick={submitComment}>등록</Button>
         </Bar>
       </PostBox>
 

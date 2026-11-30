@@ -36,27 +36,36 @@ const DetailDialog = styled.dialog`
 `;
 
 function DetailRow({ summary, status, children, id, kind, memo }: {summary: string; status: string; children: ReactNode; id: string; kind: 'alert' | 'report'; memo: string}) {
+  const [opened,setOpened]=useState(false);
+  const sanctions=useQuery({queryKey:['author-sanctions',kind,id],queryFn:()=>adminAPI.authorSanctions(kind,id),enabled:opened});
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(memo);
   const [busy, setBusy] = useState(false);
   const qc = useQueryClient();
   useEffect(() => { setDraft(memo); }, [memo]);
   return <Item>
-    <Button type="button" $variant="ghost" onClick={() => dialog.current?.showModal()} style={{width:'100%',display:'flex',alignItems:'center',gap:'.7rem',textAlign:'left'}}>
+    <Button type="button" $variant="ghost" onClick={() => {dialog.current?.showModal();setOpened(true);}} style={{width:'100%',display:'flex',alignItems:'center',gap:'.7rem',textAlign:'left'}}>
       <span style={{flex:1,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{summary}</span><small style={{flexShrink:0}}>{status} ›</small>
     </Button>
-    <DetailDialog ref={dialog} aria-label={summary}>
+    <DetailDialog ref={dialog} onClose={()=>setOpened(false)} aria-label={summary}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'start',gap:'1rem',marginBottom:'1rem'}}><h3>{kind === 'alert' ? '위기 알림 상세' : '신고 상세 · 처리'}</h3><Button type="button" $variant="sand" onClick={() => dialog.current?.close()}>닫기</Button></div>
       <div className="detail-grid">
       <section className="detail-section">{children}</section>
-      <form className="detail-section" onSubmit={async e => {
+      <div className="detail-section"><section style={{marginBottom:'1rem'}}>
+        <strong>작성자 최근 경고·제재</strong>
+        {sanctions.isPending ? <p>불러오는 중이에요.</p> : sanctions.isError ? <p role="alert">이력을 불러오지 못했어요.</p> : !sanctions.data ? <p>작성자 계정을 확인할 수 없어요.</p> : <>
+          <p>{sanctions.data.nickname} · 경고 및 게시 중단 {sanctions.data.warnings}건 · 이용 제한 {sanctions.data.restrictions}건</p>
+          {sanctions.data.recent.length ? <ul>{sanctions.data.recent.map(row=><li key={row.id}>{new Date(row.createdAt).toLocaleDateString('ko-KR')} · {row.action}{row.days==null?'':row.days===0?' · 영구':` · ${row.days}일`}</li>)}</ul> : <p>기록된 조치가 없어요.</p>}
+          <small>최근 8건 · 만료·번복된 결정도 기록에 포함됩니다.</small>
+        </>}
+      </section><form onSubmit={async e => {
         e.preventDefault(); setBusy(true);
         try { await adminAPI.saveMemo(kind,id,draft); await qc.invalidateQueries(); toast.success('운영자 메모를 저장했어요'); }
         catch (error) { toast.error(errorMessage(error)); } finally { setBusy(false); }
       }}>
         <label style={{display:'grid',gap:'.5rem'}}>운영자 메모 <textarea rows={4} maxLength={2000} value={draft} onChange={e => setDraft(e.target.value)} placeholder="검토 내용이나 후속 조치를 기록하세요" /></label>
         <Button type="submit" disabled={busy || draft === memo} style={{marginTop:'.6rem'}}>메모 저장</Button>
-      </form>
+      </form></div>
       </div>
     </DetailDialog>
   </Item>;

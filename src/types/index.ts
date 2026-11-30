@@ -37,6 +37,7 @@ export interface User {
 }
 
 export interface Post {
+  editedAt?: string | null;
   id: string;
   authorId: string;
   authorAvatar?: string;
@@ -59,6 +60,7 @@ export interface BlockedEmail {
 }
 
 export interface Comment {
+  parentId?: string | null;
   id: string;
   postId: string;
   authorId: string;

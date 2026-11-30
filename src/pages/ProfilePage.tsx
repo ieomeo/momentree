@@ -1,3 +1,4 @@
+import { STAGES } from '../components/GardenGallery';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -27,11 +28,13 @@ function Profile({id}: {id: string}) {
   };
   const p = q.data;
   if (!p) return <p>{q.isError ? errorMessage(q.error) : '프로필을 불러오는 중이에요.'}</p>;
+  const step=p.fixedGrowth?14:Math.max(0,Math.min(14,(p.growthStep ?? 1)-1));
   return <Card>
     <Link to="/feed" style={{display:'block', width:'fit-content'}}>← 피드로</Link>
     <h2 style={{display:'flex', alignItems:'center', gap:'.5rem', flexWrap:'wrap'}}><ProfileAvatar avatar={p.avatar} size={48} />{p.nickname}
       {!p.own && <><Button onClick={() => setOpen(!open)}>쪽지</Button><Button $variant="sand" disabled={!me || subscribed || subBusy} onClick={()=>void subscribe()}>{subscribed?'구독 중':'구독'}</Button></>}
     </h2>
+    <p>정원 {step+1}단계 · {STAGES[step][1]}</p>
     <p style={{whiteSpace:'pre-wrap', overflowWrap:'anywhere'}}>{p.bio || '아직 작성한 자기소개가 없어요.'}</p>
     {open && <form onSubmit={async e => {
       e.preventDefault(); if (busy) return; setBusy(true);
