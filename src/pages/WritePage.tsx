@@ -58,6 +58,23 @@ export default function WritePage() {
   return <PostForm key={`${me.id}:${id}`} userId={me.id} existing={post.data} />;
 }
 
+const LetterField = styled(Field)`
+  margin-block: 1.25rem;
+  display: grid;
+  gap: .65rem;
+  > label { display: grid; gap: .6rem; }
+  > p { margin: 0; line-height: 1.6; }
+`;
+const LetterSelect = styled(Select)`
+  appearance: none;
+  padding-inline-end: 3rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2374523c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  background-position: right 1.1rem center;
+  @media (forced-colors: active) { appearance: auto; background-image: none; }
+`;
+
 const DraftSelect = styled.select`
   font: inherit; color: inherit; background: #f8f5eb;
   border: 1px solid #d8decb; border-radius: 10px;
@@ -195,7 +212,7 @@ function PostForm({ existing, userId, slot = 0, onDiscard }: { existing?: PostVi
       </Field>
       <Guide>서로의 마음을 읽어주는 공간이에요. 구체적인 방법·수단 묘사는 올릴 수 없어요.</Guide>
       <p role="status" style={{marginBottom: '0.85rem'}}>{draftStatus || (restored ? '이 브라우저에서 마지막으로 쓰던 글을 불러왔어요.' : '작성 중인 글은 이 브라우저에만 자동 저장돼요.')}</p>
-      {watch('category') === '시간 봉투' && <Field><label>편지를 열 시점 <Select value={period} onChange={e=>setPeriod(e.target.value)}><option value="week">일주일 뒤</option><option value="month">한 달 뒤</option><option value="threeMonths">3달 뒤</option><option value="sixMonths">6개월 뒤</option><option value="year">1년 뒤</option></Select></label><p>서재에는 공개되지 않아요. 열리는 날(한국 시간)부터 나만 읽을 수 있어요.</p></Field>}
+      {watch('category') === '시간 봉투' && <LetterField><label>편지를 열 시점 <LetterSelect value={period} onChange={e=>setPeriod(e.target.value)}><option value="week">일주일 뒤</option><option value="month">한 달 뒤</option><option value="threeMonths">3달 뒤</option><option value="sixMonths">6개월 뒤</option><option value="year">1년 뒤</option></LetterSelect></label><p>서재에는 공개되지 않아요. 열리는 날(한국 시간)부터 나만 읽을 수 있어요.</p></LetterField>}
       {watch('category') === '가사' && music && <fieldset style={{marginBlock:'1rem',padding:'1rem',border:'1px solid #d8decb',borderRadius:10}}>
         <legend>음악 첨부</legend>
         <p>본인이 직접 쓴 가사로 AI를 이용해 만든 음악만 올릴 수 있어요. 기존 대중가요 등 타인의 저작물을 무단으로 올릴 수 없습니다.</p>
