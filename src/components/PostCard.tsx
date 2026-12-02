@@ -147,12 +147,12 @@ export default function PostCard({ post, menu }: Props) {
       {confirmDelete && (
         <ConfirmModal
           title="이 글을 삭제할까요?"
-          message="삭제하면 댓글도 함께 사라지고 되돌릴 수 없어요."
+          message={menu === 'owner' ? '글이 목록에서 숨겨져요. 나의 정원 → 설정 → 휴지통에서 30일 안에 복원할 수 있어요.' : '운영자가 다른 회원의 글을 삭제하면 되돌릴 수 없어요.'}
           confirmLabel="삭제하기"
           onClose={() => setConfirmDelete(false)}
           onConfirm={async () => {
             setConfirmDelete(false);
-            await run(() => postAPI.remove(post.id), '글을 삭제했어요');
+            await run(() => postAPI.remove(post.id), menu === 'owner' ? '휴지통으로 옮겼어요. 설정에서 복원할 수 있어요.' : '삭제를 처리했어요');
           }}
         />
       )}

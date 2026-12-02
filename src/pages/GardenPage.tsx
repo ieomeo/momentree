@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 import styled from '@emotion/styled';
 import { FaCamera } from 'react-icons/fa';
+import PostTrash from '../components/PostTrash';
+import TimeLetters from '../components/TimeLetters';
+import MindCalendar, { gardenZone } from '../components/MindCalendar';
 import { GardenInbox, GardenProfile } from '../components/GardenExtras';
 import AdminManageModal from '../components/AdminManageModal';
 import PostCard from '../components/PostCard';
@@ -14,15 +17,17 @@ import { Button, Card, Input, Modal, Muted } from '../components/ui';
 import { useMe } from '../hooks/useMe';
 import {
   DAILY_CAP, NICKNAME_MAX, WITHDRAW_BLOCK_DAYS,
-  authAPI, isSuperAdmin, leafAPI, postAPI, profileAPI, socialAPI,
+  authAPI, isSuperAdmin, leafAPI, mindCalendarAPI, postAPI, profileAPI, socialAPI,
 } from '../services/api';
 import { errorMessage, timeAgo, todayKey } from '../services/format';
 import { fileToAvatar } from '../services/image';
 import { color } from '../styles/theme';
 
-type Tab = 'profile' | 'inbox' | 'posts' | 'subs' | 'leaves' | 'blocks' | 'settings';
+type Tab = 'letters' | 'calendar' | 'profile' | 'inbox' | 'posts' | 'subs' | 'leaves' | 'blocks' | 'settings';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'profile', label: '프로필' },
+  { key: 'calendar', label: '마음 달력' },
+  { key: 'letters', label: '시간 봉투' },
   { key: 'inbox', label: '쪽지' },
   { key: 'posts', label: '내 글' },
   { key: 'subs', label: '구독 중' },
@@ -153,6 +158,7 @@ export default function GardenPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { data: me } = useMe();
+  useEffect(() => { if (me?.id) void mindCalendarAPI.visit(gardenZone()).catch(() => {}); }, [me?.id]);
   // [추가] 탭은 주소(?tab=...)로 정해요. 없으면 '내 글'이 먼저 열려요.
   const [params, setParams] = useSearchParams();
   const tab: Tab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'profile';
@@ -265,6 +271,8 @@ export default function GardenPage() {
 
       <section>
         {tab === 'profile' && <GardenProfile key={me.id} userId={me.id} fixedGrowth={superAdmin} />}
+        {tab === 'calendar' && <MindCalendar key={me.id} userId={me.id} />}
+        {tab === 'letters' && <TimeLetters key={me.id} userId={me.id} />}
         {tab === 'inbox' && <GardenInbox />}
         {tab === 'leaves' && (
           <>
@@ -333,6 +341,7 @@ export default function GardenPage() {
 
         {tab === 'settings' && (
           <>
+            <PostTrash key={me.id} userId={me.id} />
             <Card>
               <h4>닉네임 설정</h4>
               <Muted style={{ marginTop: '0.3rem' }}>

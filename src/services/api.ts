@@ -265,3 +265,20 @@ export const profileAPI = {
   noteDetail: (id: string, folder: 'received' | 'sent') => rpc<{id: string; sender_id: string; nickname: string; body: string; created_at: string; reported: boolean}>('direct.detail', id, folder),
   report: (id: string, reason: string) => rpc<void>('direct.report', id, reason),
 };
+
+export const mindCalendarAPI = {
+  visit: (zone:string) => rpc<void>('profile.calendarVisit',zone),
+  month: (zone:string, month:string) => rpc<{today:string;stamps:string[];notes:{day:string;note:string}[]}>('profile.calendarMonth',zone,month),
+  save: (zone:string,day:string,note:string) => rpc<void>('profile.calendarSave',zone,day,note),
+};
+
+export const trashAPI = {
+  list: () => rpc<{id:string;title:string;content:string;category:string;trashed_until:string}[]>('post.trash'),
+  restore: (id:string) => rpc<void>('post.restore',id),
+};
+
+export const timeLetterAPI = {
+ seal:(title:string,body:string,period:string)=>rpc<{opensOn:string}>('profile.sealLetter',title,body,period),
+ list:()=>rpc<{id:string;opensOn:string;ready:boolean;opened:boolean}[]>('profile.letters'),
+ open:(id:string)=>rpc<{title:string;body:string}>('profile.openLetter',id),
+};

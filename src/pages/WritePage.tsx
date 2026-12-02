@@ -1,3 +1,4 @@
+import { timeLetterAPI } from '../services/api';
 import { gardenHint } from '../components/GardenMood';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -17,7 +18,7 @@ import type { Category, PostView } from '../types';
 import { color } from '../styles/theme';
 
 interface WriteForm {
-  category: Category | '';
+  category: Category | '시간 봉투' | '';
   title: string;
   content: string;
 }
@@ -114,11 +115,20 @@ function PostForm({ existing, userId, slot = 0, onDiscard }: { existing?: PostVi
   const [music,setMusic] = useState(!!existing?.hasAudio);
   const [audio,setAudio] = useState<File|null>(null);
   const [audioConsent,setAudioConsent] = useState(false);
+  const [period,setPeriod] = useState('week');
   const [saving, setSaving] = useState(false);
   const publish = async (values: WriteForm, keywordCount: number) => {
     if (values.category === '' || saving) return;
     setSaving(true);
     try {
+      if (values.category === '시간 봉투') {
+        const result=await timeLetterAPI.seal(values.title,values.content,period);
+        try {localStorage.removeItem(key);} catch { /* 저장 완료 */ }
+        await qc.invalidateQueries({queryKey:['time-letters',userId]});
+        toast.success(`${result.opensOn}에 열리는 편지를 봉인했어요.`);
+        navigate('/me?tab=letters');
+        return;
+      }
       const wantsAudio = values.category === '가사' && music;
       if (wantsAudio && (!existing?.hasAudio || audio) && (!audio || !audioConsent)) throw new Error('음원 파일을 고르고 업로드 기준에 동의해주세요.');
       const audioPath = wantsAudio ? (audio ? await postAPI.uploadAudio(audio) : undefined) : null;
@@ -137,6 +147,7 @@ function PostForm({ existing, userId, slot = 0, onDiscard }: { existing?: PostVi
   };
 
   const onSubmit = async (values: WriteForm) => {
+    if(values.category==='시간 봉투') return publish(values,0);
     const count = countCrisisKeywords(`${values.title} ${values.content}`);
     if (count > 0) {
       setCrisis({ values, count }); // 위기 안내를 먼저 보여줍니다.
@@ -161,6 +172,7 @@ function PostForm({ existing, userId, slot = 0, onDiscard }: { existing?: PostVi
       <Field>
         <Select {...register('category', { required: '카테고리를 선택해주세요' })}>
           <option value="">카테고리 선택</option>
+          {!existing && <option value="시간 봉투">미래에 열어보는 기록 (시간 봉투)</option>}
           {categories.map((c) => <option key={c} value={c}>{c}</option>)}
         </Select>
         {errors.category && <ErrorText>{errors.category.message}</ErrorText>}
@@ -183,6 +195,7 @@ function PostForm({ existing, userId, slot = 0, onDiscard }: { existing?: PostVi
       </Field>
       <Guide>서로의 마음을 읽어주는 공간이에요. 구체적인 방법·수단 묘사는 올릴 수 없어요.</Guide>
       <p role="status" style={{marginBottom: '0.85rem'}}>{draftStatus || (restored ? '이 브라우저에서 마지막으로 쓰던 글을 불러왔어요.' : '작성 중인 글은 이 브라우저에만 자동 저장돼요.')}</p>
+      {watch('category') === '시간 봉투' && <Field><label>편지를 열 시점 <Select value={period} onChange={e=>setPeriod(e.target.value)}><option value="week">일주일 뒤</option><option value="month">한 달 뒤</option><option value="threeMonths">3달 뒤</option><option value="sixMonths">6개월 뒤</option><option value="year">1년 뒤</option></Select></label><p>서재에는 공개되지 않아요. 열리는 날(한국 시간)부터 나만 읽을 수 있어요.</p></Field>}
       {watch('category') === '가사' && music && <fieldset style={{marginBlock:'1rem',padding:'1rem',border:'1px solid #d8decb',borderRadius:10}}>
         <legend>음악 첨부</legend>
         <p>본인이 직접 쓴 가사로 AI를 이용해 만든 음악만 올릴 수 있어요. 기존 대중가요 등 타인의 저작물을 무단으로 올릴 수 없습니다.</p>
@@ -194,7 +207,7 @@ function PostForm({ existing, userId, slot = 0, onDiscard }: { existing?: PostVi
         {existing && <Button type="button" $variant="sand" disabled={saving} onClick={() => navigate(`/post/${existing.id}`)}>나가기</Button>}
         <Button type="button" $variant="sand" disabled={saving} onClick={discardDraft}>초안 지우기</Button>
         {watch('category') === '가사' && <label style={{display:'inline-flex',alignItems:'center',gap:'.45rem'}}><input type="checkbox" checked={music} disabled={saving} onChange={e=>setMusic(e.target.checked)} /> 음악</label>}
-        <Button type="submit" disabled={isSubmitting || saving}>{existing ? '수정 저장' : '등록하기'}</Button>
+        <Button type="submit" disabled={isSubmitting || saving}>{existing ? '수정 저장' : watch('category')==='시간 봉투' ? '편지 봉인하기' : '등록하기'}</Button>
       </Actions>
 
       </fieldset>

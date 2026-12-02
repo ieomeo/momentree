@@ -1,6 +1,7 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import styled from '@emotion/styled';
 import Header from './Header';
+import { LetterArrival } from './TimeLetters';
 import { useMe } from '../hooks/useMe';
 import { restrictionLabel } from '../services/format';
 import { color } from '../styles/theme';
@@ -29,6 +30,7 @@ export default function RequireAuth({ admin = false }: { admin?: boolean }) {
   return (
     <>
       <Header me={me} />
+      <LetterArrival key={me.id} userId={me.id} />
       {me.restrictedUntil && (
         <Banner role="status">
           <strong>이용 제한 중이에요 ({restrictionLabel(me.restrictedUntil)}).</strong> 글쓰기·댓글·공감·구독을 할 수 없어요.
